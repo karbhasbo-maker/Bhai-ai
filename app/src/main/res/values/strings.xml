@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Jarvis Bhai</string>
+    <string name="brand_wordmark">JARVIS BHAI</string>
+    <string name="brand_subtitle">PERSONAL NEURAL ASSISTANT</string>
+    <string name="nav_hub">Hub</string>
+    <string name="nav_history">History</string>
+    <string name="nav_actions">Tasks</string>
+    <string name="nav_settings">Settings</string>
+    <string name="auth_headline">Initialize Secure Link</string>
+    <string name="auth_description">Sign in with Google to activate Jarvis Bhai with encrypted Gemini AI, voice control, and synced conversation memory. No API keys are stored on this device.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="status_online">ONLINE</string>
+    <string name="status_listening">LISTENING</string>
+    <string name="status_thinking">PROCESSING</string>
+    <string name="status_speaking">SPEAKING</string>
+    <string name="status_error">ATTENTION</string>
+    <string name="hint_ask_jarvis">Speak or type a command, Boss…</string>
+    <string name="cd_mic_start">Start voice input</string>
+    <string name="cd_mic_stop">Stop voice input</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_stop_speaking">Stop spoken reply</string>
+    <string name="cd_new_chat">Start new conversation</string>
+    <string name="cd_speak_message">Read message aloud</string>
+    <string name="cd_copy_message">Copy message</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_jarvis_orb">Jarvis animated holographic core. Tap to toggle voice listening.</string>
+    <string name="cd_hud_backdrop">Holographic navy background</string>
+    <string name="empty_history_title">No Archives Yet</string>
+    <string name="empty_history_body">Your conversations with Jarvis Bhai will appear here and sync automatically across devices.</string>
+    <string name="empty_reminders_title">All Clear, Boss</string>
+    <string name="empty_reminders_body">Create a reminder here or just ask Jarvis Bhai by voice in English, Hindi, or Assamese.</string>
+    <string name="empty_logs_title">No Tool Activity Yet</string>
+    <string name="empty_logs_body">Every call, alarm, app launch, and device check executed by Jarvis Bhai is recorded truthfully here.</string>
+    <string name="permission_mic_rationale">Microphone access lets Jarvis Bhai listen to your voice commands in English, Hindi, and Assamese.</string>
+    <string name="permission_call_rationale">Phone call permission allows placing calls directly. Without it, Jarvis Bhai safely opens the dialer with the number ready.</string>
+</resources>

@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ENGLISH', 'HINDI', 'ASSAMESE', 'AUTO'];
+    }
+
+    function isValidActionStatus(status) {
+      return status in ['NONE', 'COMPLETED', 'PENDING_PERMISSION', 'CANCELLED', 'FAILED'];
+    }
+
+    function isValidToolStatus(status) {
+      return status in ['COMPLETED', 'PENDING_PERMISSION', 'CANCELLED', 'FAILED'];
+    }
+
+    function isBoundedTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidLanguage(data.language) &&
+             data.voiceEnabled is bool &&
+             (data.speechRate is int || data.speechRate is float) &&
+             data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             (data.speechPitch is int || data.speechPitch is float) &&
+             data.speechPitch >= 0.5 && data.speechPitch <= 2.0 &&
+             data.honorific is string && data.honorific.size() >= 1 && data.honorific.size() <= 30 &&
+             data.directCallEnabled is bool &&
+             data.hapticsEnabled is bool &&
+             data.conciseVoiceMode is bool &&
+             isBoundedTimestamp(data.createdAt) &&
+             isBoundedTimestamp(data.updatedAt);
+    }
+
+    function isValidSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidLanguage(data.language) &&
+             data.previewText is string && data.previewText.size() <= 300 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             isBoundedTimestamp(data.createdAt) &&
+             isBoundedTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.sessionId) &&
+             data.role in ['USER', 'ASSISTANT'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             isValidLanguage(data.language) &&
+             (!('actionSummary' in data) || (data.actionSummary is string && data.actionSummary.size() <= 400)) &&
+             isValidActionStatus(data.actionStatus) &&
+             isBoundedTimestamp(data.createdAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.dueAtMillis is int && data.dueAtMillis >= 0 &&
+             data.dueLabel is string && data.dueLabel.size() <= 80 &&
+             data.completed is bool &&
+             data.systemAlarmSet is bool &&
+             isValidLanguage(data.language) &&
+             isBoundedTimestamp(data.createdAt) &&
+             isBoundedTimestamp(data.updatedAt);
+    }
+
+    function isValidToolLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.toolName is string && data.toolName.size() >= 1 && data.toolName.size() <= 60 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+             isValidToolStatus(data.status) &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 500)) &&
+             isBoundedTimestamp(data.createdAt);
+    }
+
+    // --- USER-SCOPED COLLECTIONS ---
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'language', 'voiceEnabled', 'speechRate', 'speechPitch',
+                         'honorific', 'directCallEnabled', 'hapticsEnabled', 'conciseVoiceMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'language', 'voiceEnabled', 'speechRate', 'speechPitch',
+                         'honorific', 'directCallEnabled', 'hapticsEnabled', 'conciseVoiceMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPreferences(incoming(), userId);
+      allow update: if isValidPreferences(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'language', 'voiceEnabled', 'speechRate', 'speechPitch',
+                         'honorific', 'directCallEnabled', 'hapticsEnabled', 'conciseVoiceMode',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'language', 'previewText', 'messageCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'language', 'previewText', 'messageCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSession(incoming(), userId);
+      allow update: if isValidSession(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'language', 'previewText', 'messageCount', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'sessionId', 'role', 'content', 'language',
+                         'actionStatus', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'sessionId', 'role', 'content', 'language',
+                         'actionSummary', 'actionStatus', 'createdAt'
+                       ]) &&
+                       isValidMessage(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'dueAtMillis', 'dueLabel', 'completed',
+                         'systemAlarmSet', 'language', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'notes', 'dueAtMillis', 'dueLabel', 'completed',
+                         'systemAlarmSet', 'language', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReminder(incoming(), userId);
+      allow update: if isValidReminder(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'notes', 'dueAtMillis', 'dueLabel', 'completed',
+                         'systemAlarmSet', 'language', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/tool_logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'toolName', 'summary', 'status', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'toolName', 'summary', 'status', 'details', 'createdAt'
+                       ]) &&
+                       isValidToolLog(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+  }
+}

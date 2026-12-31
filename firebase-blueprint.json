@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced language, voice, and assistant behavior preferences for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "ASSAMESE", "AUTO"],
+          "description": "Preferred conversation and voice language."
+        },
+        "voiceEnabled": { "type": "boolean", "description": "Enable spoken TTS replies." },
+        "speechRate": { "type": "number", "description": "TTS speaking rate between 0.5 and 2.0." },
+        "speechPitch": { "type": "number", "description": "TTS pitch multiplier between 0.5 and 2.0." },
+        "honorific": { "type": "string", "description": "How Jarvis addresses the user (default Boss)." },
+        "directCallEnabled": { "type": "boolean", "description": "Use direct call when CALL_PHONE permission is granted; otherwise open dialer." },
+        "hapticsEnabled": { "type": "boolean", "description": "Enable subtle haptic feedback for voice controls." },
+        "conciseVoiceMode": { "type": "boolean", "description": "Keep spoken responses concise and voice-friendly." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "language", "voiceEnabled", "speechRate", "speechPitch", "honorific", "directCallEnabled", "hapticsEnabled", "conciseVoiceMode", "createdAt", "updatedAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A conversation thread with Jarvis Bhai.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Short session title." },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "ASSAMESE", "AUTO"],
+          "description": "Primary language used in this session."
+        },
+        "previewText": { "type": "string", "description": "Latest message preview text." },
+        "messageCount": { "type": "integer", "description": "Count of messages in the session." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "language", "previewText", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An individual user or assistant message within a conversation session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "sessionId": { "type": "string", "description": "Parent ChatSession document ID." },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"], "description": "Message sender role." },
+        "content": { "type": "string", "description": "Message body text." },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "ASSAMESE", "AUTO"],
+          "description": "Language of the message."
+        },
+        "actionSummary": { "type": "string", "description": "Optional summary of any Android action attempted." },
+        "actionStatus": {
+          "type": "string",
+          "enum": ["NONE", "COMPLETED", "PENDING_PERMISSION", "CANCELLED", "FAILED"],
+          "description": "Truthful execution status of any Android action."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "sessionId", "role", "content", "language", "actionStatus", "createdAt"]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "A user reminder synced to Firestore with truthful system alarm status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Reminder title." },
+        "notes": { "type": "string", "description": "Optional reminder details." },
+        "dueAtMillis": { "type": "integer", "description": "Optional epoch millis when reminder is due (0 if unscheduled)." },
+        "dueLabel": { "type": "string", "description": "Human-readable due date/time label." },
+        "completed": { "type": "boolean", "description": "Whether the reminder is completed." },
+        "systemAlarmSet": { "type": "boolean", "description": "True only when Android alarm/calendar intent was dispatched." },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "ASSAMESE", "AUTO"],
+          "description": "Language associated with the reminder."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "dueAtMillis", "dueLabel", "completed", "systemAlarmSet", "language", "createdAt", "updatedAt"]
+    },
+    "ToolActionLog": {
+      "title": "ToolActionLog",
+      "description": "Audit log of modular Android tool executions requested by Boss.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "toolName": { "type": "string", "description": "Identifier of the Android tool invoked." },
+        "summary": { "type": "string", "description": "Short human-readable description of the action." },
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETED", "PENDING_PERMISSION", "CANCELLED", "FAILED"],
+          "description": "Actual verified outcome of the tool execution."
+        },
+        "details": { "type": "string", "description": "Optional diagnostic or result detail." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "toolName", "summary", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User preferences document (typically 'main')."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "Conversation sessions belonging to the user."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to the user across sessions."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "Reminders belonging to the user."
+    },
+    "/users/{userId}/tool_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ToolActionLog" },
+      "description": "Immutable Android tool execution logs belonging to the user."
+    }
+  }
+}
